@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131d"><title>Real2Anime Studio</title>
+<link rel="stylesheet" href="./style.css?v=3">
+</head>
+<body>
+<header class="top"><a class="brand" href="./">✦ REAL<span>2</span>ANIME</a><span class="pill"><i></i> <span id="serverPill">CHECKING</span></span></header>
+<main>
+<section class="hero"><p class="eyebrow">YOUR FOOTAGE, REIMAGINED</p><h1>Turn real videos<br>into <em>anime worlds.</em></h1><p class="sub">Pick a clip, choose an art direction, and let the AnimeGANv3 model redraw every frame.</p></section>
+<section class="workspace">
+<div class="panel upload-panel"><div class="section-head"><div><small>01 / SOURCE</small><h2>Your video</h2></div><span class="step">UPLOAD</span></div>
+<label class="drop" id="drop"><input id="file" type="file" accept="video/mp4,video/webm,video/quicktime,video/*"><span class="upload-icon">↑</span><b>Choose a video</b><span>or tap here to browse your phone</span><small id="dropLimit">MP4 · MOV · WEBM · Recommended: up to 5 seconds</small></label>
+<div id="fileInfo" class="file-info" hidden></div><video id="preview" controls playsinline hidden></video>
+</div>
+<div class="panel"><div class="section-head"><div><small>02 / ART DIRECTION</small><h2>Choose your style</h2></div><span class="step">STYLE</span></div>
+<div class="styles" id="styles">
+<label class="style selected"><input type="radio" name="style" value="hayao" checked><span class="swatch hayao"></span><b>Dreamy Anime</b><small>Hayao-inspired look</small></label>
+<label class="style"><input type="radio" name="style" value="shinkai"><span class="swatch shinkai"></span><b>Vivid Anime</b><small>Shinkai-inspired look</small></label>
+</div>
+<div class="settings"><label for="quality">Output quality</label><select id="quality"><option value="480" selected>480p · Fast</option><option value="720">720p · More detail</option><option value="1080">1080p · Server only</option></select></div>
+<div class="audio"><span>♫</span><div><b>Keep original audio</b><small id="audioNote">The original audio track is carried into the MP4.</small></div><span class="on">ON</span></div>
+<button id="convert" disabled>✦ &nbsp; CREATE ANIME VIDEO</button>
+<div class="progress" id="progressBox" hidden><div id="bar"></div></div>
+<p id="status" class="status">Select a video to begin.</p>
+<div id="result" class="result" hidden>
+  <div class="result-head"><b>Your anime video is ready</b><span id="resultMeta" class="result-meta"></span></div>
+  <video id="resultVideo" controls playsinline></video>
+  <a id="download" class="download" download>⬇ &nbsp; DOWNLOAD MP4</a>
+</div>
+<details class="server-box" id="serverBox" hidden>
+  <summary>Conversion server (developer)</summary>
+  <div class="api-line">
+    <input id="apiUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-backend-url" aria-label="Conversion server URL">
+    <button id="apiSave" type="button">Connect</button>
+  </div>
+  <p id="apiState" class="api-state">Not connected.</p>
+  <p class="api-help">Only shown with <code>?dev=1</code> in the address bar. Normally the page uses the server from <code>config.js</code>, or converts on the phone when none is set.</p>
+</details>
+</div>
+</section>
+<section class="note"><b>How it works</b><p id="howItWorks">Every frame of your clip is redrawn by the AnimeGANv3 neural network — on this phone, inside the browser, with no upload. The percentage is the real number of frames finished. Keep this tab open while it converts.</p></section>
+<footer>REAL2ANIME STUDIO <span>v1.1.0 · build 2027-01-01 · Built on the open-source AnimeGANv3 project</span></footer>
+</main><script src="./config.js?v=2"></script><script src="./ondevice.js?v=1"></script><script src="./app.js?v=3"></script></body></html>
