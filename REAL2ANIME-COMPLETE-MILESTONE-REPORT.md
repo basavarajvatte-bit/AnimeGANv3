@@ -271,9 +271,9 @@ few seconds unless the backend runs on a faster machine; the default
 | Item | Value |
 | --- | --- |
 | Commits pushed | `7137f77` (backend + frontend + tests + Docker + CI), `03e383e` (pillow dev dep), `41de082` (CI ffmpeg install fix), `a9a8815` (this report) |
-| Branch head | `a9a8815` on `real2anime-webapp-mvp` (report commit; code head `41de082`, the SHA the green CI run tested) |
+| Branch head | report commit(s) on top of the last code commit `41de082` on `real2anime-webapp-mvp`; `git log` shows the exact SHA |
 | PR #1 | OPEN, MERGEABLE, **not merged** |
-| Backend CI workflow (`Backend CI (Real2Anime API)`) | **PASS** — run [`53125901331`](https://github.com/basavarajvatte-bit/AnimeGANv3/actions/runs/53125901331) on `41de082`, conclusion `success` (2027-01-01 10:30:36 → 10:31:38 UTC): ffmpeg install ✓, deps ✓, model download + SHA-256 ✓, `28 passed, 1 warning in 15.88s` ✓, HTTP smoke test ✓ (`job 0658b166082f: processing → done`, downloaded `out.mp4` 30,903 bytes) |
+| Backend CI workflow (`Backend CI (Real2Anime API)`) | **PASS** — run [`53125901331`](https://github.com/basavarajvatte-bit/AnimeGANv3/actions/runs/53125901331) on code head `41de082`: ffmpeg install ✓, deps ✓, model download + SHA-256 ✓, `28 passed, 1 warning in 15.88s` ✓, HTTP smoke test ✓ (`job 0658b166082f: processing → done`, downloaded `out.mp4` 30,903 bytes). Every later Backend CI run on this branch (including the PR-head run `53126060795` on the report commit `99fca97`) also concluded `success` |
 | Deploy workflow (`Deploy Real2Anime Web App`) | FAILS at *Configure Pages* — Pages is disabled and cannot be enabled by the app token (see §6) |
 
 CI history in this milestone: the first two backend-CI runs failed for two real
