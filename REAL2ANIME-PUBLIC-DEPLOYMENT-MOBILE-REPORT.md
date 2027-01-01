@@ -269,7 +269,10 @@ New tests this milestone: `test_well_formed_but_unknown_job_is_404`,
 
 GitHub Actions: `Backend CI (Real2Anime API)` runs the same 34 tests plus the
 HTTP smoke test on every push; the on-device browser test is not in CI (it needs
-Chromium and the jsDelivr CDN).
+Chromium and the jsDelivr CDN). Run `53134145604` on this milestone's commits:
+**34 passed in 13.98 s**, smoke test `job 2805ebeecd0547c691f90f0a9f24d983:
+processing → done` (128-bit job id). The `Deploy Real2Anime Web App` workflow
+still fails at *Configure Pages* with the same 403 (see §3).
 
 ## 12. Git
 
