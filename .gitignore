@@ -1,0 +1,6 @@
+# Backend build artifacts
+backend/models/*.onnx
+backend/data/
+backend/**/__pycache__/
+backend/.pytest_cache/
+*.pyc

@@ -1,0 +1,18 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # All limits are optional; these are the defaults.
+      R2A_MAX_UPLOAD_MB: "200"
+      R2A_MAX_DURATION_S: "60"
+      R2A_MAX_EDGE: "720"
+      R2A_JOB_TTL_S: "3600"
+      R2A_WORKERS: "1"
+      # "*" lets the GitHub Pages frontend call this server. Narrow it to your
+      # own origin (e.g. "https://basavarajvatte-bit.github.io") if you prefer.
+      R2A_ALLOWED_ORIGINS: "*"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

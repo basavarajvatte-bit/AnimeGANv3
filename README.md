@@ -1,5 +1,10 @@
 # AnimeGANv3   
 
+> **Real2Anime Studio** (this fork, branch `real2anime-webapp-mvp`): a mobile web app that turns a real video into an anime video.
+> - `webapp/` — static frontend (GitHub Pages) with real job progress, preview and MP4 download.
+> - `backend/` — FastAPI + ONNX Runtime + ffmpeg service running the official AnimeGANv3 Hayao/Shinkai ONNX models (`docker compose up --build`).
+> - See `backend/README.md`, `webapp/README.md` and `REAL2ANIME-COMPLETE-MILESTONE-REPORT.md`.
+
 Paper Title: A Novel Double-Tail Generative Adversarial Network for Fast Photo Animation.
 ## Let's use AnimeGANv3 to produce our own animation.
 
