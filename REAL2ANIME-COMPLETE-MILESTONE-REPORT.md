@@ -4,7 +4,7 @@
 - **Branch:** `real2anime-webapp-mvp`
 - **PR:** #1 — *Add Real2Anime Studio mobile web app MVP* (OPEN, not merged)
 - **Date:** 2027-01-01 (IST)
-- **Commits pushed in this milestone:** `7137f77`, `03e383e`, `41de082` (all on `real2anime-webapp-mvp`)
+- **Commits pushed in this milestone:** `7137f77`, `03e383e`, `41de082`, `a9a8815` (this report) — all on `real2anime-webapp-mvp`
 - **Test environment used for all measurements:** Debian 12 sandbox, **1 vCPU**, **1.6 GB RAM**, Python 3.12, ONNX Runtime 1.32.0 (CPU), ffmpeg 9.0.2 — no GPU.
 
 Everything below is what was actually executed. Items that could not run here are
@@ -270,8 +270,8 @@ few seconds unless the backend runs on a faster machine; the default
 
 | Item | Value |
 | --- | --- |
-| Commits pushed | `7137f77` (backend + frontend + tests + Docker + CI), `03e383e` (pillow dev dep), `41de082` (CI ffmpeg install fix) |
-| Branch head | `41de082` on `real2anime-webapp-mvp` |
+| Commits pushed | `7137f77` (backend + frontend + tests + Docker + CI), `03e383e` (pillow dev dep), `41de082` (CI ffmpeg install fix), `a9a8815` (this report) |
+| Branch head | `a9a8815` on `real2anime-webapp-mvp` (report commit; code head `41de082`, the SHA the green CI run tested) |
 | PR #1 | OPEN, MERGEABLE, **not merged** |
 | Backend CI workflow (`Backend CI (Real2Anime API)`) | **PASS** — run [`53125901331`](https://github.com/basavarajvatte-bit/AnimeGANv3/actions/runs/53125901331) on `41de082`, conclusion `success` (2027-01-01 10:30:36 → 10:31:38 UTC): ffmpeg install ✓, deps ✓, model download + SHA-256 ✓, `28 passed, 1 warning in 15.88s` ✓, HTTP smoke test ✓ (`job 0658b166082f: processing → done`, downloaded `out.mp4` 30,903 bytes) |
 | Deploy workflow (`Deploy Real2Anime Web App`) | FAILS at *Configure Pages* — Pages is disabled and cannot be enabled by the app token (see §6) |
