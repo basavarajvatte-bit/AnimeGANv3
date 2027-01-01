@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131d"><title>Real2Anime Studio</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="./">✦ REAL<span>2</span>ANIME</a><span class="pill"><i></i> STUDIO PREVIEW</span></header>
+<main>
+<section class="hero"><p class="eyebrow">YOUR FOOTAGE, REIMAGINED</p><h1>Turn real videos<br>into <em>anime worlds.</em></h1><p class="sub">Upload a clip, choose an art direction, and prepare your anime conversion.</p></section>
+<section class="workspace">
+<div class="panel upload-panel"><div class="section-head"><div><small>01 / SOURCE</small><h2>Your video</h2></div><span class="step">UPLOAD</span></div>
+<label class="drop" id="drop"><input id="file" type="file" accept="video/mp4,video/webm,video/quicktime,video/*"><span class="upload-icon">↑</span><b>Choose a video</b><span>or tap here to browse your phone</span><small>MP4 · MOV · WEBM · Recommended: up to 30 seconds</small></label>
+<div id="fileInfo" class="file-info" hidden></div><video id="preview" controls playsinline hidden></video>
+</div>
+<div class="panel"><div class="section-head"><div><small>02 / ART DIRECTION</small><h2>Choose your style</h2></div><span class="step">STYLE</span></div>
+<div class="styles">
+<label class="style selected"><input type="radio" name="style" value="hayao" checked><span class="swatch hayao"></span><b>Dreamy Anime</b><small>Hayao-inspired look</small></label>
+<label class="style"><input type="radio" name="style" value="shinkai"><span class="swatch shinkai"></span><b>Vivid Anime</b><small>Shinkai-inspired look</small></label>
+</div>
+<div class="settings"><label for="quality">Output quality</label><select id="quality"><option value="720">720p · Faster</option><option value="1080">1080p · Higher detail</option></select></div>
+<div class="audio"><span>♫</span><div><b>Keep original audio</b><small>Audio will be preserved by the conversion service.</small></div><span class="on">ON</span></div>
+<button id="convert" disabled>✦ &nbsp; CREATE ANIME VIDEO</button><p id="status" class="status">Select a video to begin. Conversion service is not connected yet.</p>
+<div class="progress" hidden><div id="bar"></div></div>
+</div>
+</section>
+<section class="note"><b>Early access build</b><p>This first web app milestone provides the mobile upload, preview and style-selection interface. The AI conversion backend still needs to be connected; this page will not pretend a video has converted until that service is available.</p></section>
+<footer>REAL2ANIME STUDIO <span>Built on the open-source AnimeGANv3 project</span></footer>
+</main><script src="./app.js"></script></body></html>
