@@ -14,6 +14,7 @@ from .models import STYLES, ModelManager
 from .pipeline import PipelineError, convert_video
 
 TERMINAL_STATUSES = {"done", "failed", "cancelled"}
+ACTIVE_STATUSES = {"queued", "processing"}
 
 
 def _now() -> str:
@@ -103,6 +104,11 @@ class JobStore:
         shutil.rmtree(self.job_dir(job_id), ignore_errors=True)
         return existed
 
+    def active_count(self) -> int:
+        """Jobs that are queued or currently converting."""
+        with self._lock:
+            return sum(1 for job in self._jobs.values() if job.get("status") in ACTIVE_STATUSES)
+
     def cleanup_expired(self) -> int:
         """Delete finished jobs older than the TTL; return how many were removed."""
         cutoff = time.time() - self.settings.job_ttl_s
@@ -183,3 +189,31 @@ def run_job(job_id: str, store: JobStore, models: ModelManager) -> None:
     except Exception as exc:  # unexpected: still record it for the client
         store.update(job_id, status="failed", stage="failed", message="Conversion failed",
                      error=f"{type(exc).__name__}: {exc}")
+
+
+class RateLimiter:
+    """Tiny in-memory sliding-window limiter (per client IP, per hour)."""
+
+    def __init__(self, limit: int, window_s: float = 3600.0):
+        self.limit = max(0, int(limit))
+        self.window_s = window_s
+        self._hits: dict[str, list[float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, key: str) -> bool:
+        if self.limit <= 0:
+            return True
+        now = time.time()
+        cutoff = now - self.window_s
+        with self._lock:
+            hits = [t for t in self._hits.get(key, []) if t > cutoff]
+            if len(hits) >= self.limit:
+                self._hits[key] = hits
+                return False
+            hits.append(now)
+            self._hits[key] = hits
+            # Drop stale keys so the dict cannot grow without bound.
+            if len(self._hits) > 1000:
+                for k in [k for k, v in self._hits.items() if not v or v[-1] <= cutoff]:
+                    self._hits.pop(k, None)
+            return True

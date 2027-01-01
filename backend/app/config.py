@@ -11,6 +11,14 @@ from pathlib import Path
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
+DEFAULT_ORIGINS = ",".join([
+    "https://basavarajvatte-bit.github.io",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+])
+
 
 def _env_int(name: str, default: int) -> int:
     raw = os.environ.get(name)
@@ -48,8 +56,12 @@ class Settings:
     job_ttl_s: int = 3600
     # Worker threads running inference (keep 1 on a single-core box)
     workers: int = 1
-    # CORS: comma separated origins, "*" allows any (GitHub Pages frontend)
-    allowed_origins: str = "*"
+    # Job admission limits (public, unauthenticated service)
+    max_queue: int = 10            # queued + running jobs before 429
+    max_jobs_per_hour: int = 20    # per client IP per hour
+    # CORS: comma separated origins, "*" allows any. Default = the GitHub Pages
+    # frontend plus local development.
+    allowed_origins: str = DEFAULT_ORIGINS
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -61,7 +73,9 @@ class Settings:
             max_edge=_env_int("R2A_MAX_EDGE", 720),
             job_ttl_s=_env_int("R2A_JOB_TTL_S", 3600),
             workers=max(1, _env_int("R2A_WORKERS", 1)),
-            allowed_origins=os.environ.get("R2A_ALLOWED_ORIGINS", "*"),
+            max_queue=_env_int("R2A_MAX_QUEUE", 10),
+            max_jobs_per_hour=_env_int("R2A_MAX_JOBS_PER_HOUR", 20),
+            allowed_origins=os.environ.get("R2A_ALLOWED_ORIGINS", DEFAULT_ORIGINS),
         )
 
     @property

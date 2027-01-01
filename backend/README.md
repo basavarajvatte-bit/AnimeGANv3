@@ -28,6 +28,10 @@ Progress reported by `GET /jobs/{id}` is the real frame counter
 
 Interactive docs: `/docs` (Swagger UI) while the server is running.
 
+Job ids are 32 hex characters (128 random bits) and act as the capability
+token: a job, its status and its output file can only be reached by someone who
+was given the id. Requests with a malformed id get 404.
+
 Job record fields: `id`, `status` (`queued` → `processing` → `done` / `failed` /
 `cancelled`), `progress` (0–100), `stage`, `frames_done`, `total_frames`,
 `style`, `style_name`, `quality`, `max_edge`, `input{width,height,fps,duration_s,has_audio}`,
@@ -68,7 +72,9 @@ time. `docker compose logs -f` shows requests; `GET /health` is the healthcheck.
 | `R2A_MAX_EDGE` | `720` | Longest edge of the inference resolution; `quality=1080` is clamped to this |
 | `R2A_JOB_TTL_S` | `3600` | Finished jobs and their files are deleted after this |
 | `R2A_WORKERS` | `1` | Jobs converted in parallel (1 is right for 1 CPU core) |
-| `R2A_ALLOWED_ORIGINS` | `*` | Comma-separated CORS origins, or `*` |
+| `R2A_MAX_QUEUE` | `10` | Queued + running jobs before new uploads get HTTP 429 |
+| `R2A_MAX_JOBS_PER_HOUR` | `20` | Jobs per client IP per hour (HTTP 429 above it) |
+| `R2A_ALLOWED_ORIGINS` | `https://basavarajvatte-bit.github.io,http://localhost:8000,http://127.0.0.1:8000,http://localhost:8080,http://127.0.0.1:8080` | Comma-separated CORS origins, or `*` |
 
 ## Models
 
@@ -124,6 +130,23 @@ limit on 1 CPU core: about 10–15 seconds of 30 fps footage at 480p per minute
 of processing; a 60 s 720p clip would take hours, so keep clips short
 (2–5 s) unless you run it on a faster machine.
 
+## Security / resource protection
+
+* Upload type, size (413) and duration (422) are validated before any job starts.
+* Admission control: queue cap (`R2A_MAX_QUEUE`, 429) and per-IP hourly limit
+  (`R2A_MAX_JOBS_PER_HOUR`, 429). Both are in-memory and per process.
+* CORS is limited to the GitHub Pages origin and localhost by default.
+* Every job lives in its own folder under `R2A_DATA_DIR/jobs/<id>/`; the client
+  never sees a server path (responses strip `input_path`/`output_path`).
+* Malformed job ids (anything not 32 hex chars) are rejected before any lookup,
+  so no client input ever reaches the filesystem path.
+* Aborted uploads are cleaned up; finished jobs are deleted after
+  `R2A_JOB_TTL_S`; work files are removed in `finally` even when a job fails.
+* There is no login. Anyone with the URL can submit a job (bounded by the
+  queue/rate limits above), and anyone with a job id can download that job's
+  video until it expires (default 1 hour). Do not run it as a public service
+  without adding authentication in front.
+
 ## Hosting notes (what is actually free in January 2027)
 
 * **GitHub Pages** — static frontend only; it cannot run this service.
@@ -136,10 +159,14 @@ of processing; a 60 s 720p clip would take hours, so keep clips short
   (269 MB) fits. Not tested on Render.
 * **No always-on free GPU inference** was verified anywhere; do not assume it.
 
-So the honest answer: run the backend yourself (`docker compose up --build`) on
-a laptop, a Raspberry-Pi-class box, or a small VPS, and point the web app at its
-URL from the page's **Conversion server** box. If you later deploy it publicly,
-put `R2A_ALLOWED_ORIGINS=https://basavarajvatte-bit.github.io` and use HTTPS.
+So the honest answer: no always-on free public host was found for this backend,
+and none was deployed (no account/credentials for any of them were available).
+Run it yourself (`docker compose up --build`) on a laptop, a Raspberry-Pi-class
+box, or a small VPS, and set its URL in `webapp/config.js`.
+
+**No server at all:** the web app can also convert on the phone itself
+(`webapp/ondevice.js` — onnxruntime-web + WebCodecs). That is the default when
+`API_BASE_URL` is empty and needs no hosting. See `webapp/README.md`.
 
 ## Notes / known limits
 

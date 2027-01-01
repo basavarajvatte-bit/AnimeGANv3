@@ -56,7 +56,7 @@ if (!fs.existsSync(VIDEO)) {
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'r2a-e2e-'));
 const api = spawn('python3', ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(API_PORT)], {
   cwd: backendDir,
-  env: { ...process.env, R2A_DATA_DIR: dataDir, R2A_MAX_EDGE: '256' },
+  env: { ...process.env, R2A_DATA_DIR: dataDir, R2A_MAX_EDGE: '256', R2A_ALLOWED_ORIGINS: WEB },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 const web = spawn('python3', ['-m', 'http.server', String(WEB_PORT), '--bind', '127.0.0.1'], {
@@ -83,8 +83,10 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
   page.on('pageerror', (e) => consoleErrors.push(String(e)));
 
-  await page.goto(`${WEB}/index.html`, { waitUntil: 'networkidle0' });
+  await page.goto(`${WEB}/index.html?dev=1`, { waitUntil: 'networkidle0' });
   console.log('1. page loaded, server pill =', await page.$eval('#serverPill', (n) => n.textContent));
+  const shown = await page.$eval('#serverBox', (n) => !n.hidden);
+  if (!shown) fail('developer server box is not visible with ?dev=1');
 
   await page.type('#apiUrl', API);
   await page.click('#apiSave');

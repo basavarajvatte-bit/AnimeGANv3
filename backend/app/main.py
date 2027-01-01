@@ -12,6 +12,7 @@ DELETE /jobs/{job_id}
 from __future__ import annotations
 
 import os
+import re
 import threading
 import time
 import uuid
@@ -20,21 +21,24 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from .config import Settings
-from .jobs import TERMINAL_STATUSES, JobStore, run_job
+from .jobs import TERMINAL_STATUSES, JobStore, RateLimiter, run_job
 from .media import MediaError, ffmpeg_version, probe
 from .models import STYLES, ModelManager
 
 VERSION = "1.0.0"
 ALLOWED_EXTENSIONS = {".mp4", ".mov", ".webm", ".mkv", ".m4v", ".avi", ".3gp"}
-ALLOWED_QUALITIES = {720, 1080}
+ALLOWED_QUALITIES = {480, 720, 1080}
 CHUNK = 1024 * 1024
 
 _INTERNAL_FIELDS = {"input_path", "output_path", "cancel_requested"}
+# 128-bit random job ids double as unguessable capability tokens: a job (and
+# its files) can only be reached by someone who was given the id.
+JOB_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 
 
 def public_job(job: dict) -> dict:
@@ -68,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.store = store
         app.state.models = models
         app.state.executor = executor
+        app.state.limiter = RateLimiter(settings.max_jobs_per_hour, window_s=3600)
         try:
             yield
         finally:
@@ -88,6 +93,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def models() -> ModelManager:
         return app.state.models
+
+    def get_job_or_404(job_id: str) -> dict:
+        # Reject anything that is not a well-formed id (blocks path tricks).
+        if not JOB_ID_RE.match(job_id or ""):
+            raise HTTPException(status_code=404, detail="Job not found")
+        job = store().get(job_id)
+        if job is None:
+            raise HTTPException(status_code=404, detail="Job not found")
+        return job
 
     # ------------------------------------------------------------------ meta
     @app.get("/")
@@ -116,7 +130,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "max_edge": settings.max_edge,
                 "job_ttl_s": settings.job_ttl_s,
                 "workers": settings.workers,
+                "max_queue": settings.max_queue,
+                "max_jobs_per_hour": settings.max_jobs_per_hour,
             },
+            "queue": {"active": store().active_count(), "max": settings.max_queue},
         }
 
     @app.get("/styles")
@@ -139,6 +156,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # ------------------------------------------------------------------ jobs
     @app.post("/jobs", status_code=202)
     async def create_job(
+        request: Request,
         file: UploadFile = File(...),
         style: str = Form("hayao"),
         quality: int = Form(720),
@@ -147,9 +165,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if style not in STYLES:
             raise HTTPException(status_code=422, detail=f"Unknown style. Available: {', '.join(STYLES)}")
         if quality not in ALLOWED_QUALITIES:
-            raise HTTPException(status_code=422, detail="quality must be 720 or 1080")
+            raise HTTPException(status_code=422, detail="quality must be 480, 720 or 1080")
         if not models().available(style):
             raise HTTPException(status_code=503, detail=f"Model for style '{style}' is not installed on the server")
+
+        # ---- admission control: one shared CPU, public endpoint ----
+        if store().active_count() >= settings.max_queue:
+            raise HTTPException(status_code=429, detail="The conversion queue is full. Please try again in a few minutes.")
+        client_ip = request.client.host if request.client else "unknown"
+        if not app.state.limiter.allow(client_ip):
+            raise HTTPException(status_code=429, detail="Too many conversions from this device. Try again later.")
 
         original_name = os.path.basename(file.filename or "video")
         extension = Path(original_name).suffix.lower()
@@ -162,7 +187,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if extension not in ALLOWED_EXTENSIONS:
             extension = ".mp4"
 
-        job_id = uuid.uuid4().hex[:12]
+        job_id = uuid.uuid4().hex
         job_dir = store().job_dir(job_id)
         job_dir.mkdir(parents=True, exist_ok=True)
         destination = job_dir / f"input{extension}"
@@ -187,6 +212,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
             shutil.rmtree(job_dir, ignore_errors=True)
             raise
+        except Exception as exc:  # broken/aborted upload: clean up, never leak a folder
+            import shutil
+
+            shutil.rmtree(job_dir, ignore_errors=True)
+            raise HTTPException(status_code=400, detail=f"Upload was interrupted ({type(exc).__name__}).")
         finally:
             await file.close()
 
@@ -242,16 +272,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/jobs/{job_id}")
     def get_job(job_id: str) -> dict:
-        job = store().get(job_id)
-        if job is None:
-            raise HTTPException(status_code=404, detail="Job not found")
-        return public_job(job)
+        return public_job(get_job_or_404(job_id))
 
     @app.get("/jobs/{job_id}/download")
     def download_job(job_id: str) -> FileResponse:
-        job = store().get(job_id)
-        if job is None:
-            raise HTTPException(status_code=404, detail="Job not found")
+        job = get_job_or_404(job_id)
         if job.get("status") != "done":
             raise HTTPException(
                 status_code=409,
@@ -268,9 +293,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.delete("/jobs/{job_id}")
     def delete_job(job_id: str) -> dict:
-        job = store().get(job_id)
-        if job is None:
-            raise HTTPException(status_code=404, detail="Job not found")
+        job = get_job_or_404(job_id)
         if job.get("status") in TERMINAL_STATUSES:
             store().delete(job_id)
             return {"id": job_id, "deleted": True}

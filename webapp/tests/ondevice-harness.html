@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>on-device harness</title></head>
+<body>
+<input id="f" type="file" accept="video/*">
+<pre id="log"></pre>
+<script src="../ondevice.js"></script>
+<script>
+window.__result = null;
+window.__error = null;
+window.__progress = [];
+document.getElementById('f').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const style = new URLSearchParams(location.search).get('style') || 'hayao';
+  try {
+    const out = await window.R2AOnDevice.convert(file, {
+      style,
+      maxEdge: 256,
+      onProgress: (p) => { window.__progress.push(p); document.getElementById('log').textContent = JSON.stringify(p); }
+    });
+    const buf = new Uint8Array(await out.blob.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+    window.__result = { base64: btoa(bin), width: out.width, height: out.height, fps: out.fps, frames: out.frames, duration: out.duration, audio: out.audio, processing_fps: out.processing_fps, size: buf.length };
+  } catch (err) {
+    window.__error = String(err && err.message ? err.message : err);
+  }
+});
+</script>
+</body></html>

@@ -77,6 +77,11 @@ def silent_video(tmp_path_factory) -> Path:
                       seconds=1.0, fps=8, audio=False)
 
 
+def jid(n: int) -> str:
+    """A well-formed job id (32 hex chars) for tests that write records directly."""
+    return format(n, "032x")
+
+
 def make_settings(data_dir: Path, **overrides) -> Settings:
     values = dict(
         model_dir=model_dir(),
@@ -86,7 +91,6 @@ def make_settings(data_dir: Path, **overrides) -> Settings:
         max_edge=256,
         job_ttl_s=3600,
         workers=1,
-        allowed_origins="*",
     )
     values.update(overrides)
     return Settings(**values)
